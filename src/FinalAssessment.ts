@@ -90,9 +90,17 @@ export const registerWorkshop = async ({ pool, user_id, workshop_id, price = 60 
 
     await client.query('COMMIT')
     return 'Successfully enrolled in course'
-  } catch (error) {
-    await client.query('ROLLBACK')
-    throw error
+  } catch (error: any) {
+    if (
+      error.code === '23505' &&
+      error.constraint === 'uq_registration_workshop_user'
+    ) {
+      await client.query('ROLLBACK')
+      throw new Error('User is already registered for this workshop')
+    } else {
+      await client.query('ROLLBACK')
+      throw error
+    }
   } finally {
     client.release()
   }
